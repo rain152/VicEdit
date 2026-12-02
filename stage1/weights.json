@@ -1,0 +1,162 @@
+[
+  {
+    "local": "models/Wan-AI/Wan2.2-TI2V-5B/Wan2.2_VAE.pth",
+    "repo": "Wan-AI/Wan2.2-TI2V-5B",
+    "file": "Wan2.2_VAE.pth",
+    "revision": "e19b0a36475cdd7745d5124a8b5d910b369c3aac",
+    "bytes": 2818839170,
+    "sha256": "20eb789667fa5e60e7516bf509512f6cb61f01b0aa0695eadaea930c13892b36"
+  },
+  {
+    "local": "models/Wan-AI/Wan2.2-TI2V-5B/config.json",
+    "repo": "Wan-AI/Wan2.2-TI2V-5B",
+    "file": "config.json",
+    "revision": "c2272aadfec2d95cea869a4e748d5e28275621c6",
+    "bytes": 251,
+    "sha256": "d1fea36899d00c2501b836c13ad65af56e2f9529ba622e50886d3f5c3e6c02bc"
+  },
+  {
+    "local": "models/Wan-AI/Wan2.2-TI2V-5B/diffusion_pytorch_model-00001-of-00003.safetensors",
+    "repo": "Wan-AI/Wan2.2-TI2V-5B",
+    "file": "diffusion_pytorch_model-00001-of-00003.safetensors",
+    "revision": "c2272aadfec2d95cea869a4e748d5e28275621c6",
+    "bytes": 9825014472,
+    "sha256": "720b06c4ade5e87c1246bba8ac95b664c638749cd9b102cf84d823bb44c026a1"
+  },
+  {
+    "local": "models/Wan-AI/Wan2.2-TI2V-5B/diffusion_pytorch_model-00002-of-00003.safetensors",
+    "repo": "Wan-AI/Wan2.2-TI2V-5B",
+    "file": "diffusion_pytorch_model-00002-of-00003.safetensors",
+    "revision": "c2272aadfec2d95cea869a4e748d5e28275621c6",
+    "bytes": 9995661736,
+    "sha256": "09ec5ef720d8396f6cfa51fbdcbdb2327e37722afd6e89fd38f1e7e5e782c283"
+  },
+  {
+    "local": "models/Wan-AI/Wan2.2-TI2V-5B/diffusion_pytorch_model-00003-of-00003.safetensors",
+    "repo": "Wan-AI/Wan2.2-TI2V-5B",
+    "file": "diffusion_pytorch_model-00003-of-00003.safetensors",
+    "revision": "c2272aadfec2d95cea869a4e748d5e28275621c6",
+    "bytes": 178558176,
+    "sha256": "6306f7894c345de9093ad588771c2abfaeb668a81f7a6d9a918bd26ba3568e49"
+  },
+  {
+    "local": "models/Wan-AI/Wan2.2-TI2V-5B/diffusion_pytorch_model.safetensors.index.json",
+    "repo": "Wan-AI/Wan2.2-TI2V-5B",
+    "file": "diffusion_pytorch_model.safetensors.index.json",
+    "revision": "c61515b90fcd0e69d61dc3c327bf3d277891440d",
+    "bytes": 72865,
+    "sha256": "bfa2337f1163e195d24151a72298daf34a620543898109be47e414c8daa5b3fe"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/LICENSE",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "LICENSE",
+    "revision": "fa6acb8db58466a4df767121b68c8ebf80a84963",
+    "bytes": 7387,
+    "sha256": "b5c0e5cf74cf51af1ecbc4af597cfcd13fd9925611838884a681070838a14a50"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/chat_template.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "chat_template.json",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 1050,
+    "sha256": "ad60d90252ed0b0705ba14e2d0ad0fec0beac1ea955642b54059b36052d8bc96"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/config.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "config.json",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 1373,
+    "sha256": "7ed3eed5be6924cc800e8a5e53fc405c1aab1aaf36bad65c33403b36c56827f5"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/configuration.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "configuration.json",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 78,
+    "sha256": "4d48781a5e83989d77ec96075741c402903a81ceffbb6a265e29caec3ea1ab6d"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/generation_config.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "generation_config.json",
+    "revision": "9bb1063c0024a58af51590cfbfc8ab004b1c292b",
+    "bytes": 216,
+    "sha256": "533f191cc257b7de37a4fccd0a7a1706d75e1aa660f93efaa54e5a2a9f9aace9"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/merges.txt",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "merges.txt",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 1671839,
+    "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/model-00001-of-00002.safetensors",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "model-00001-of-00002.safetensors",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 3982649232,
+    "sha256": "41a8895c164b4d32bae6b302f4603fcbc1797f32dafa45c7e9bcda23c6755df8"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/model-00002-of-00002.safetensors",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "model-00002-of-00002.safetensors",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 3526688744,
+    "sha256": "365531ff8752420e89dee707b79d021fb2d6e25abafe486f080555a4fe6972e4"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/model.safetensors.index.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "model.safetensors.index.json",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 65448,
+    "sha256": "c7dd78a4c6bea60b51332f1baf37b8f8124ecab2c35395a29a29825bf2619768"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/preprocessor_config.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "preprocessor_config.json",
+    "revision": "cc9b0f0d7a87af6a872f870f3e5a971293b5dce0",
+    "bytes": 350,
+    "sha256": "f2058c716eef96ccaed1cc1e2d0c08306b62586d535b28d9d08e691b2fab7ca0"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/tokenizer.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "tokenizer.json",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 7031645,
+    "sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/tokenizer_config.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "tokenizer_config.json",
+    "revision": "c04f41ae726c631d3ba5e78cb322a5b7b7afc12c",
+    "bytes": 5702,
+    "sha256": "4abd3520120e266da84c0864fee064d1fb10806f02225911a47253dd38dc5f56"
+  },
+  {
+    "local": "models/Qwen2.5-VL-3B-Instruct/vocab.json",
+    "repo": "Qwen/Qwen2.5-VL-3B-Instruct",
+    "file": "vocab.json",
+    "revision": "37ed0f575d34359b119fc3ac1e73c825f3308d29",
+    "bytes": 2776833,
+    "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  {
+    "local": "ckpt/kiwi_edit_instruct_720p.safetensors",
+    "repo": "linyq/wan2.2_ti2v_5b_qwen25vl_3b_stage2_img_vid_720x1280_81f",
+    "file": "model.safetensors",
+    "revision": "6c51b191134115ebd78eb65df8ee60388486f0ec",
+    "bytes": 10094492960,
+    "sha256": "fcaf05eaf5d469d1348cbac11e29cf5f2dbdd794c465a2e615889fa4805e0f77"
+  }
+]
