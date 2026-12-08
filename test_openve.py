@@ -5,18 +5,18 @@ import multiprocessing
 from multiprocessing import Pool
 import time
 
-# --- 配置 ---
+# --- Configuration ---
 DATA_PATH = "/xuanyuan/private/rainyjwang/_NEW_WORKSPACE/ICL-VideoGen/Data/Bench/openve_bench.csv"
 MODEL_PATH = f"models/stage1_10types"
 VIDEO_ROOT = "./"
 SAVE_DIR = f"./output/VicEdit-stage1/"
-NUM_GPUS = 8           # ← 改为实际 GPU 数量！默认保守设为1
-TASKS_PER_GPU = 1        # ← 每张卡同时跑几个任务（1=串行，避免OOM）
-MAX_RETRIES = 2          # ← OOM自动重试次数
+NUM_GPUS = 8           # Set the actual GPU count; use 1 for a conservative run.
+TASKS_PER_GPU = 1        # Concurrent tasks per GPU (1 is sequential to avoid OOM).
+MAX_RETRIES = 2          # Automatic retry count for OOM failures.
 
 
 def run_edit_task(args):
-    """执行单个视频编辑任务"""
+    """Run a single video-editing task."""
     index, gpu_id, prompt, video_path = args
     full_video_path = os.path.join(VIDEO_ROOT, video_path)
     if not os.path.exists(full_video_path):
@@ -34,11 +34,11 @@ def run_edit_task(args):
         f"--video_path '{full_video_path}' "
         f'--prompt "{escaped_prompt}" '
         f"--save_path '{save_path}' --model_path '{MODEL_PATH}' "
-        f"--max_frames 49"   # 减少帧数降低显存 (49帧 ≈ 原来的60%显存)
+        f"--max_frames 49"   # Fewer frames reduce memory usage (49 frames use roughly 60% of the original memory).
     )
     print(f"--- [GPU {gpu_id}] task {index}: {os.path.basename(video_path)} ---")
 
-    # 重试机制：遇到OOM时等待后重试
+    # Retry after a delay when an OOM error occurs.
     for attempt in range(MAX_RETRIES + 1):
         try:
             result = subprocess.run(command, shell=True, check=True, capture_output=True, text=True, timeout=600)
@@ -46,7 +46,7 @@ def run_edit_task(args):
             return
         except subprocess.CalledProcessError as e:
             stderr_text = e.stderr[-2000:] if e.stderr else ""
-            # 判断是否为OOM错误
+            # Check whether the failure is an OOM error.
             if "CUDA out of memory" in stderr_text or "OutOfMemoryError" in stderr_text:
                 if attempt < MAX_RETRIES:
                     wait_sec = 30 * (attempt + 1)  # 30s, 60s
@@ -64,9 +64,9 @@ def run_edit_task(args):
 
 def chunked_tasks(tasks, num_gpus, per_gpu):
     """
-    将任务分组，每组最多 num_gpus * per_gpu 个任务并行，
-    保证每张卡同时只有 per_gpu 个任务。
-    返回任务列表的列表（外层=批次，内层=该批次的任务）。
+    Group tasks into batches of at most num_gpus * per_gpu parallel tasks,
+    ensuring that each GPU runs no more than per_gpu tasks concurrently.
+    Return a list of task lists (outer list: batches; inner list: tasks).
     """
     batches = []
     parallel_limit = num_gpus * per_gpu
@@ -86,7 +86,7 @@ if __name__ == "__main__":
     ]
     print(f"Total {len(tasks)} tasks, {NUM_GPUS} GPUs, {TASKS_PER_GPU} tasks/GPU (parallel limit: {NUM_GPUS * TASKS_PER_GPU})")
 
-    # 分批执行：每批最多 NUM_GPUS * TASKS_PER_GPU 个任务并行
+    # Run batches with at most NUM_GPUS * TASKS_PER_GPU tasks in parallel.
     batches = chunked_tasks(tasks, NUM_GPUS, TASKS_PER_GPU)
     print(f"Split into {len(batches)} batches")
 
@@ -96,7 +96,7 @@ if __name__ == "__main__":
         with Pool(processes=len(batch)) as pool:
             pool.map(run_edit_task, batch)
 
-        # 批次间等待，确保GPU显存完全释放
+        # Wait between batches so GPU memory can be fully released.
         if batch_idx < len(batches) - 1:
             print("Waiting for GPU memory release...")
             time.sleep(15)

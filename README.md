@@ -19,7 +19,7 @@ huggingface-cli download YujiWang132/VicEdit-Data --repo-type dataset \
 ```
 
 Model acquisition and the cluster environment are documented in
-[Stage 1 setup](stage1/README.zh-CN.md). Regression tests use a local Qwen
+[Stage 1 setup](stage1/README.md). Regression tests use a local Qwen
 processor/tokenizer, but do not load full pretrained weights:
 
 ```bash
@@ -59,7 +59,7 @@ concat([T_vis; T_inst]) + source VAE conditioning → Wan DiT → VAE → Edited
 `Q'_inst = Q_inst + MLP_shift(Q_vis)` and concatenates `[T_vis; T_inst]`.
 Training and inference use one canonical pipeline, `wan_video_icl.py`.
 
-See [论文对齐与本机使用说明](PAPER_ALIGNMENT.zh-CN.md) for input formats,
+See [paper alignment and local usage](PAPER_ALIGNMENT.md) for input formats,
 checkpoint overlays, tests, and remaining reproduction boundaries.
 
 ## Project Structure
@@ -132,9 +132,9 @@ Stage 1 trains only DiT; Stage 2 trains MASD/DCI/context modules + MLLM
 language LoRA64; Stage 3 also trains DiT LoRA32. See Appendix D.1 in the
 local paper. All stages default to LR `1e-5`; epochs are 2/4/4.
 
-Stage 1 data and initialization: [阶段 1 训练说明](stage1/README.zh-CN.md).
+Stage 1 data and initialization: [Stage 1 training guide](stage1/README.md).
 Stage 2/3 paths, preflight, and checkpoint chaining:
-[论文对齐与训练入口](PAPER_ALIGNMENT.zh-CN.md#训练入口与冻结策略).
+[Paper alignment and training entry point](PAPER_ALIGNMENT.md#training-entry-point-and-freezing-policy).
 
 ```bash
 bash scripts/train.sh --stage 1 --check-only

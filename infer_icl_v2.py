@@ -43,9 +43,9 @@ from diffsynth.pipelines.wan_video_icl import WanVideoPipeline
 # ---- Multiprocessing helpers for multi-GPU ----
 import multiprocessing as mp
 
-# 每 GPU 的 process 数（1 = 串行，避免 OOM；要速度最大可设为 2）
+# Processes per GPU (1 runs sequentially to avoid OOM; 2 can improve throughput).
 TASKS_PER_GPU = 1
-# 总体 GPU 可见范围（默认用全部可见 GPU）
+# GPU pool size (use all visible GPUs by default).
 NUM_GPUS = torch.cuda.device_count() if torch.cuda.is_available() else 1
 
 
@@ -151,7 +151,7 @@ def build_pipeline(args):
     device = "cuda"
     base_dir = os.path.join(args.base_model_dir, "Wan-AI/Wan2.2-TI2V-5B")
 
-    # 传具体文件路径，避免 HuggingfaceFolder 检测器的 architecture_dict 缺失问题
+    # Pass explicit file paths to avoid missing architecture_dict in the HuggingfaceFolder detector.
     dit_files = sorted([
         os.path.join(base_dir, f)
         for f in os.listdir(base_dir)

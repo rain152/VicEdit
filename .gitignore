@@ -15,7 +15,7 @@ dist/
 /ckpt/
 /VicEdit-data/
 /stage1/*
-!/stage1/README.zh-CN.md
+!/stage1/README.md
 !/stage1/public_archives.json
 !/stage1/weights.json
 /infer_results*/

@@ -98,11 +98,11 @@ def fetch_image(ele: Dict[str, Union[str, Image.Image]], image_patch_size: int =
 
     image_obj = None
     patch_factor = int(image_patch_size * SPATIAL_MERGE_SIZE)
-    # 支持单张图片 (str/PIL.Image) 或多张图片 (list)
+    # Accept a single image (str/PIL.Image) or multiple images (list).
     if isinstance(image, Image.Image):
         image_obj = image
     elif isinstance(image, list):
-        # 多张图片时取第一张, 递归处理
+        # For multiple images, recursively process the first one.
         first_img = image[0] if image else None
         if isinstance(first_img, dict):
             image_obj = fetch_image(first_img, image_patch_size=image_patch_size)

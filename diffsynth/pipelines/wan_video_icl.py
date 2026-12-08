@@ -100,12 +100,12 @@ class WanVideoPipeline(BasePipeline):
         redirect_common_files: bool = False,
         use_usp=False,
         checkpoint: str = None,
-        # Kiwi-Edit 原版 query 参数
+        # Original Kiwi-Edit query settings.
         num_image_queries=256,
         num_video_queries=512,
         # MASD base queries; SI/IP/VP each add a learned modality offset.
         num_icl_queries=512,
-        # 其他
+        # Other encoder settings.
         max_object_token=768,
         mllm_model: str='Qwen/Qwen2.5-VL-3B-Instruct',
         mllm_max_frame: int=16,
@@ -142,10 +142,10 @@ class WanVideoPipeline(BasePipeline):
             model_path=mllm_model,
             device=device,
             dit_dim=dit.dim,
-            # Kiwi-Edit 原版 queries（Path A 用）
+            # Original Kiwi-Edit queries for the instruction path.
             num_image_queries=num_image_queries,
             num_video_queries=num_video_queries,
-            # ICL queries（Path B 用）
+            # ICL queries for the visual-reference path.
             num_icl_queries=num_icl_queries,
             max_object_token=max_object_token,
             max_frames=mllm_max_frame,
@@ -312,7 +312,7 @@ class WanVideoUnit_CfgMerger(PipelineUnit):
 
 
 # =============================================================================
-#  Temporal Tiler (长视频显存优化)
+#  Temporal Tiler (memory optimization for long videos)
 # =============================================================================
 
 class TemporalTiler_BCTHW:
@@ -366,7 +366,7 @@ class TemporalTiler_BCTHW:
 
 
 # =============================================================================
-#  DiT Forward (核心去噪函数，无 ref_image 分支)
+#  DiT Forward (core denoising function, without a ref_image branch)
 # =============================================================================
 
 def model_fn_wan_video(
@@ -405,7 +405,7 @@ def model_fn_wan_video(
     if timestep.shape[0] != context.shape[0]:
         timestep = torch.concat([timestep] * context.shape[0], dim=0)
 
-    # Source conditioning (加性注入)
+    # Source conditioning (additive injection).
     if vae_source_input is not None:
         vae_source_input = vae_condition(vae_source_input)
         x = dit.patchify(x, control_camera_latents_input)

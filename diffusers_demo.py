@@ -77,22 +77,22 @@ import glob
 
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-# 手动导入 KiwiEditPipeline 类
+# Import the KiwiEditPipeline class manually.
 import sys
-# 将当前工作目录添加到 sys.path，确保能找到模型模块
+# Add the current working directory to sys.path so model modules can be found.
 sys.path.insert(0, os.getcwd())
 
 
 def load_video_frames(video_path, max_frames=81, max_pixels=720 * 1280):
     """Load video frames as a list of PIL Images, resized to fit max_pixels."""
-    # 优先用 decord（速度快），回退到 cv2（无需额外依赖）
+    # Prefer decord for speed; fall back to cv2 if decord is unavailable.
     frames = []
     try:
         import decord
         decord.bridge.set_bridge("native")
         vr = decord.VideoReader(video_path)
         total = min(len(vr), max_frames)
-        # 均匀采样 max_frames 帧
+        # Uniformly sample up to max_frames frames.
         indices = [int(i * len(vr) / max_frames) for i in range(max_frames)] if len(vr) > max_frames else list(range(len(vr)))
         vr.seek(0)
         raw_frames = vr.get_batch(indices).asnumpy()  # [T, H, W, C] uint8
@@ -146,14 +146,14 @@ def main():
     parser.add_argument("--device", type=str, default="cuda:0")
     args = parser.parse_args()
     # --- 1. Load pipeline with trust_remote_code ---
-    # 手动导入 KiwiEditPipeline 类
+    # Import the KiwiEditPipeline class manually.
     import sys
-    # 将模型目录加入 sys.path，使 diffusers 能 import 自定义模块
+    # Add the model directory to sys.path so diffusers can import custom modules.
     model_dir = os.path.abspath(args.model_path)
     if model_dir not in sys.path:
         sys.path.insert(0, model_dir)
     
-    # 显式导入 KiwiEditPipeline 类
+    # Import the KiwiEditPipeline class explicitly.
     try:
         from pipeline_kiwi_edit import KiwiEditPipeline
         print(f"Successfully imported KiwiEditPipeline from {model_dir}")
@@ -165,9 +165,9 @@ def main():
         sys.path.insert(0, model_dir)
     print(f"Loading pipeline from {args.model_path} ...")
     pipe = DiffusionPipeline.from_pretrained(
-        model_dir,  # 使用绝对路径，避免相对路径解析问题
+        model_dir,  # Use an absolute path to avoid relative-path resolution issues.
         trust_remote_code=True,
-        local_files_only=True,  # 强制使用本地文件，禁止从 HuggingFace 下载
+        local_files_only=True,  # Use local files only; do not download from HuggingFace.
     )
     pipe.to(args.device, dtype=torch.bfloat16)
 
@@ -186,7 +186,7 @@ def main():
     # --- 4. Run inference ---
     print(f"Running inference: \"{args.prompt}\"")
 
-    # 构造调用参数 (instruction-only 模式不支持 ref_image)
+    # Build call arguments (instruction-only mode does not support ref_image).
     call_kwargs = dict(
         prompt=args.prompt,
         source_video=source_frames,

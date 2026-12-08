@@ -200,19 +200,19 @@ class ICLDataset(torch.utils.data.Dataset):
 
     def _process_openve_icl(self, item):
         """
-        openve_icl task — ICL 示例是视频(不是图片), 用于从视频对中提取 semantic tokens.
+        openve_icl uses video references, not images, to extract semantic tokens.
 
-        数据结构 (来自 merge_icl_tasks.py 输出):
-          - src_video / tgt_video: 训练目标视频 (example_2 的 source/target)
-          - icl_src_video_path / icl_tgt_video_path: ICL 参考示例视频 (example_1)
-          - prompt: 编辑指令
+        Record structure (produced by merge_icl_tasks.py):
+          - src_video / tgt_video: training source/target videos (example_2)
+          - icl_src_video_path / icl_tgt_video_path: ICL reference videos (example_1)
+          - prompt: editing instruction
 
-        关键区别:
-          - icl_single/icl_pairs: icl_src/icl_tgt 是 **PIL Image** (单张图片)
-          - openve_icl:           icl_src/icl_tgt 是 **list of PIL Images** (视频帧序列)
-            → MLLM 走真正的 video 输入，并使用 Q_base + E_vp 提取 semantic tokens
+        Reference types:
+          - icl_single/icl_pairs: PIL images (icl_src is None for single images)
+          - openve_icl: lists of PIL images representing video frame sequences
+            The MLLM uses actual video inputs and Q_base + E_vp for semantic tokens.
         """
-        # 训练目标视频 (example_2)
+        # Training source/target videos (example_2).
         src_video = self.load_video(item["src_video"])
         tgt_video = self.load_video(item["tgt_video"])
 
@@ -221,16 +221,16 @@ class ICLDataset(torch.utils.data.Dataset):
         if err:
             raise ValueError(err)
 
-        # ICL 参考示例 — 视频! (example_1)
-        # 与 icl_pairs 不同, 这里加载的是完整视频帧序列
+        # ICL reference videos (example_1).
+        # Unlike icl_pairs, load video frame sequences rather than single images.
         icl_src_video = self.load_video(item["icl_src_video_path"])
         icl_tgt_video = self.load_video(item["icl_tgt_video_path"])
 
         return {
             "src_video": src_video,
             "tgt_video": tgt_video,
-            "icl_src": icl_src_video,   # list of PIL Images (视频帧)
-            "icl_tgt": icl_tgt_video,   # list of PIL Images (视频帧)
+            "icl_src": icl_src_video,   # List of PIL images (video frames).
+            "icl_tgt": icl_tgt_video,   # List of PIL images (video frames).
             "prompt": item.get("prompt", ""),
             "task_type": "openve_icl",
         }
