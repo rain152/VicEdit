@@ -3,11 +3,11 @@
 在 `/mnt/workspace/wangyuji/VicEdit` 下执行。这个阶段使用原始指令和源/目标视频对；不读取 Stage 2 的 ICL 图片、tar 或 benchmark。
 
 ```bash
-bash scripts/train_stage1.sh --status                     # 刷新覆盖率、ready.csv 和 missing.csv
-STAGE1_SCOPE=available bash scripts/train_stage1.sh --check-only
-STAGE1_SCOPE=available bash scripts/train_stage1.sh        # 立即使用当前完整的样本对
-STAGE1_SCOPE=public bash scripts/train_stage1.sh           # 只有公开部分的 60,000 对齐全才启动
-bash scripts/train_stage1.sh                              # 原始 10 类 70,000 对全部齐全才启动
+bash scripts/train.sh --stage 1 --status                     # 刷新覆盖率、ready.csv 和 missing.csv
+STAGE1_SCOPE=available bash scripts/train.sh --stage 1 --check-only
+STAGE1_SCOPE=available bash scripts/train.sh --stage 1        # 立即使用当前完整的样本对
+STAGE1_SCOPE=public bash scripts/train.sh --stage 1           # 只有公开部分的 60,000 对齐全才启动
+bash scripts/train.sh --stage 1                              # 原始 10 类 70,000 对全部齐全才启动
 ```
 
 每次训练开始时，会把本次使用的清单固定到新的 `ckpt/stage1_<scope>_<时间>/train.csv`。下载期间新到的数据不会改变已启动的实验。检查数据用 `--status`；训练前核验（缺数据会返回非零）用 `--check-only`，加 `--hash` 可逐字节复核权重 SHA-256。脚本默认检测可见 GPU 数，前台运行，不会自动启动正式训练；如需记录训练日志，可在调用后添加 `>train.log 2>&1`。
@@ -24,7 +24,7 @@ bash scripts/train_stage1.sh                              # 原始 10 类 70,000
 
 ```bash
 tail -f stage1/logs/data.log                       # 某组通过校验后会出现 published
-bash scripts/train_stage1.sh --status              # 随时重新统计公开和外部挂载的视频
+bash scripts/train.sh --stage 1 --status           # 随时重新统计公开和外部挂载的视频
 bash scripts/prepare_stage1_data.sh                # 原下载进程结束/中断后续传；锁防止重复写入
 ```
 
@@ -36,7 +36,7 @@ bash scripts/prepare_stage1_data.sh                # 原下载进程结束/中�
 
 **环境和启动参数。** 项目虚拟环境在 `stage1/venv`，使用此集群镜像已有的 PyTorch 2.11.0+cu128、Accelerate 1.11.0、DeepSpeed 0.18.4，另固定 Transformers 4.57.1。新建同类节点环境可运行 `bash scripts/setup_stage1_env.sh`。默认按论文附录 D.1 只更新 DiT，冻结 MLLM 和源视频嵌入层。运行参数：最多 81 帧、360,000 像素、BF16、ZeRO-3、优化器卸载到 CPU、梯度累积 2、保留初始化 Kiwi LoRA rank 64 但不更新、学习率 1e-5、2 轮。默认输出目录各次运行独立；可通过 `OUTPUT_PATH` 自定义。多机设置相同的 `STAGE1_RUN_ID`、`NUM_MACHINES`、`MASTER_ADDR`、`MASTER_PORT` 和每机相应的 `MACHINE_RANK`、`NPROC_PER_NODE`；各机需要共享相同路径。
 
-`bash scripts/train_stage1.sh --smoke` 会用一对已验证的视频跑一次小尺寸（128×160、5 帧）前向、反向、优化器更新和 checkpoint 回读。测试 checkpoint 通过验证后会被删除，不会用作训练初始化。
+`bash scripts/train.sh --stage 1 --smoke` 会用一对已验证的视频跑一次小尺寸（128×160、5 帧）前向、反向、优化器更新和 checkpoint 回读。测试 checkpoint 保留供检查，不应作为正式训练初始化。`--dry-run` 只显示命令，不检查完整性、不创建训练目录。
 
 历史上已在单张 H20D 上验证旧配方的一步训练（loss 0.3021、1,121 个可训练 tensor）；参见 [旧短步日志](logs/smoke.log) 和 [旧参数核对](logs/weight_shapes.log)。这些日志不代表本次 DiT-only 配方已完成 GPU 验证。本次 CPU 回归已验证包括初始化 LoRA 在内的全部 MLLM 参数被冻结；完整训练与默认分辨率显存峰值尚未验证。
 

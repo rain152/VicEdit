@@ -57,7 +57,7 @@ concat([T_vis; T_inst]) + source VAE conditioning → Wan DiT → VAE → Edited
 
 `Q_vis = Q_base + E_m`, with independent SI/IP/VP offsets. DCI uses
 `Q'_inst = Q_inst + MLP_shift(Q_vis)` and concatenates `[T_vis; T_inst]`.
-All three historical pipeline names now share this implementation.
+Training and inference use one canonical pipeline, `wan_video_icl.py`.
 
 See [论文对齐与本机使用说明](PAPER_ALIGNMENT.zh-CN.md) for input formats,
 checkpoint overlays, tests, and remaining reproduction boundaries.
@@ -66,22 +66,16 @@ checkpoint overlays, tests, and remaining reproduction boundaries.
 
 ```
 VicEdit/
-├── train.py                    # Stage 1: Kiwi-Edit fine-tuning on 10 edit types
-├── train_stage1.py             # Stage 1 with ICL extra_input support
-├── train_icl.py                # ICL training (shared MASD + DCI)
-├── train_icl_v2.py             # ICL training (shared MASD + DCI)
-├── train_icl_try.py            # ICL training (shared MASD + DCI)
+├── train.py                    # Only training entry: --stage 1 / 2 / 3
 ├── infer_icl_v2.py             # ICL inference (single / batch CSV / multi-GPU)
 ├── diffusers_demo.py           # Diffusers-format inference demo
 ├── test_openve.py              # OpenVE benchmark batch testing
 │
-├── scripts/                    # Training launch scripts
-│   ├── train_stage1.sh         # Stage 1 training
-│   ├── train_icl.sh            # ICL training (MASD + DCI)
-│   ├── train_icl_v2.sh         # ICL v2 training
-│   ├── train_icl_try.sh        # ICL training (MASD + DCI)
-│   ├── train_icl_try_v2.sh     # ICL try + DiT LoRA joint fine-tuning
-│   └── train_icl_finetune.sh   # ICL fine-tuning with DiT LoRA
+├── scripts/                    # Training launch and preparation
+│   ├── train.sh                # Only launcher: --stage 1 / 2 / 3
+│   ├── check_icl_data.py        # ICL media preflight
+│   ├── stage1_check.py         # Instruction-data and weight preflight
+│   └── ...                    # Environment / data / weight preparation
 │
 ├── diffsynth/                  # Core framework library
 │   ├── configs/                # Model configuration and download management
@@ -94,10 +88,8 @@ VicEdit/
 │   │   ├── wan_video_vae.py    # Wan Video VAE (3D Causal VAE)
 │   │   └── ...                 # Qwen VL model definitions, utilities
 │   ├── pipelines/              # Inference pipelines
-│   │   ├── wan_video_mllm.py   # Standard Kiwi-Edit pipeline
-│   │   ├── wan_video_icl.py    # ICL compatibility entry (MASD + DCI)
-│   │   ├── wan_video_icl_v2.py # ICL shared MASD + DCI
-│   │   └── wan_video_icl_try.py# ICL compatibility entry (MASD + DCI)
+│   │   ├── wan_video_icl.py    # Only pipeline: instruction + MASD/DCI editing
+│   │   └── vicedit_units.py    # Visual / instruction conditioning
 │   ├── schedulers/             # Flow Match / DDIM / Continuous ODE
 │   ├── trainers/               # UnifiedDataset, DiffusionTrainingModule, MixDataloader
 │   └── vram_management/        # Gradient checkpointing, AutoWrappedLinear
@@ -130,6 +122,12 @@ huggingface-cli download Qwen/Qwen2.5-VL-3B-Instruct --local-dir ./models/Qwen2.
 
 ## Training
 
+There is one training implementation (`train.py`) and one launcher
+(`scripts/train.sh`). Select the paper stage with `--stage`; stages are a
+progressive training recipe, not separate code versions. Historical `v2` /
+`try` training files and forwarding launchers have been removed (recoverable
+from Git). Existing model weights, datasets, and checkpoints are unchanged.
+
 Stage 1 trains only DiT; Stage 2 trains MASD/DCI/context modules + MLLM
 language LoRA64; Stage 3 also trains DiT LoRA32. See Appendix D.1 in the
 local paper. All stages default to LR `1e-5`; epochs are 2/4/4.
@@ -139,17 +137,34 @@ Stage 2/3 paths, preflight, and checkpoint chaining:
 [论文对齐与训练入口](PAPER_ALIGNMENT.zh-CN.md#训练入口与冻结策略).
 
 ```bash
-bash scripts/train_stage1.sh --check-only
-bash scripts/train_stage2.sh --dry-run
-bash scripts/train_stage3.sh --dry-run
+bash scripts/train.sh --stage 1 --check-only
+bash scripts/train.sh --stage 2 --dry-run
+bash scripts/train.sh --stage 3 --dry-run
 ```
 
 These commands do not launch training. Configure real Stage 1/2 checkpoints
 and the complete ICL media root before using the training launchers.
 
+The final joint-training stage is launched with:
+
+```bash
+STAGE1_CHECKPOINT=/path/to/stage1.safetensors \
+STAGE2_CHECKPOINT=/path/to/stage2.safetensors \
+ICL_DATA_ROOT=/path/to/complete-data-root \
+NPROC_PER_NODE=8 \
+bash scripts/train.sh --stage 3
+```
+
+Use the same command with `--check-only` to validate the prerequisite
+checkpoints and media without starting training. Use `--stage 2` first if
+you have only a Stage 1 checkpoint. Optional training arguments such as
+`--num_epochs 1` are forwarded to `train.py`; `python train.py --help` lists
+the full options. For a customized Accelerate launch, always pass `--stage`.
+
 ### Dataset Format
 
-Training data is loaded from a JSON file (`icl_tasks_filtered.json`) with three task types:
+ICL training data is loaded from `VicEdit-data/metadata/icl_train_stage2.json`
+(override with `ICL_METADATA`) with three task types:
 
 | Task Type | ICL Example Format | Description |
 |-----------|-------------------|-------------|
@@ -164,7 +179,10 @@ Training data is loaded from a JSON file (`icl_tasks_filtered.json`) with three 
 ```bash
 # Single sample mode
 python infer_icl_v2.py \
-    --ckpt ckpt/train_icl_try_v2/step-7000.safetensors \
+    --base_ckpt ckpt/kiwi_edit_instruct_720p.safetensors \
+    --base_ckpt /path/to/stage1.safetensors \
+    --base_ckpt /path/to/stage2.safetensors \
+    --ckpt /path/to/stage3.safetensors \
     --src_video /path/to/source.mp4 \
     --prompt "edit instruction" \
     --icl_src /path/to/before.jpg \
@@ -174,7 +192,10 @@ python infer_icl_v2.py \
 
 # Batch benchmark mode
 python infer_icl_v2.py \
-    --ckpt ckpt/train_icl_try_v2/step-7000.safetensors \
+    --base_ckpt ckpt/kiwi_edit_instruct_720p.safetensors \
+    --base_ckpt /path/to/stage1.safetensors \
+    --base_ckpt /path/to/stage2.safetensors \
+    --ckpt /path/to/stage3.safetensors \
     --bench_csv ../Data/Bench/icl_bench.csv \
     --output_dir ./infer_results \
     --start_idx 0 --end_idx 100 \
@@ -199,7 +220,7 @@ The following is the legacy conversion path. It does **not** preserve the new MA
 # Convert weights to diffusers format
 cd utils/convert_diffusers
 python convert_weights.py \
-    --ckpt_path ../../ckpt/train_icl_try_v2/step-7000.safetensors \
+    --ckpt_path /path/to/legacy-checkpoint.safetensors \
     --base_model_id ../../models/Wan-AI/Wan2.2-TI2V-5B \
     --output_dir ./vic-edit-5b-diffusers \
     --mllm_model ../../models/Qwen2.5-VL-3B-Instruct

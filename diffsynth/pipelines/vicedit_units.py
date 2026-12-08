@@ -1,4 +1,4 @@
-"""Shared MASD/DCI entry point for the historical VicEdit pipeline variants."""
+"""VicEdit MASD/DCI conditioning for all three reference modalities."""
 
 from ..utils import PipelineUnit
 

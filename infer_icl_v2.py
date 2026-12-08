@@ -4,7 +4,10 @@ infer_icl_v2.py — ICL Video Edit Inference Script (Benchmark Batch Mode)
 Usage:
     # Batch mode: run all rows from CSV
     python infer_icl_v2.py \
-        --ckpt ckpt/train_icl_try_v2/step-7000.safetensors \
+        --base_ckpt ckpt/kiwi_edit_instruct_720p.safetensors \
+        --base_ckpt /path/to/stage1.safetensors \
+        --base_ckpt /path/to/stage2.safetensors \
+        --ckpt /path/to/stage3.safetensors \
         --bench_csv ../Data/Bench/icl_bench.csv \
         --output_dir ./infer_results \
         --start_idx 0 --end_idx 5
@@ -14,7 +17,10 @@ Usage:
 
     # Single-sample mode (original interface)
     python infer_icl_v2.py \
-        --ckpt ckpt/train_icl_try_v2/step-7000.safetensors \
+        --base_ckpt ckpt/kiwi_edit_instruct_720p.safetensors \
+        --base_ckpt /path/to/stage1.safetensors \
+        --base_ckpt /path/to/stage2.safetensors \
+        --ckpt /path/to/stage3.safetensors \
         --src_video /path/to/source.mp4 \
         --prompt "edit instruction" \
         --icl_src /path/to/before.jpg \
@@ -32,7 +38,7 @@ import argparse
 from PIL import Image
 import imageio
 from tqdm import tqdm
-from diffsynth.pipelines.wan_video_icl_v2 import WanVideoPipeline
+from diffsynth.pipelines.wan_video_icl import WanVideoPipeline
 
 # ---- Multiprocessing helpers for multi-GPU ----
 import multiprocessing as mp
@@ -51,8 +57,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description="ICL Video Edit Inference")
 
     # === Model & Checkpoint ===
-    parser.add_argument("--ckpt", type=str,
-                        default="ckpt/train_icl_try_v2/step-7000.safetensors",
+    parser.add_argument("--ckpt", type=str, required=True,
                         help="Trained checkpoint path")
     parser.add_argument("--base_model_dir", type=str,
                         default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"))

@@ -240,38 +240,38 @@ class VicEditBranchTests(unittest.TestCase):
         for m in ("si", "ip", "vp"):
             self.assertEqual(self.encoder.icl_modality_embeddings[m].q.count_nonzero().item(), 0)
 
-    def test_all_pipeline_variants_use_shared_entrypoint(self):
-        for variant in ("wan_video_icl", "wan_video_icl_v2", "wan_video_icl_try"):
-            module = importlib.import_module(f"diffsynth.pipelines.{variant}")
-            self.assertTrue(issubclass(module.WanVideoUnit_MLLMEmbedder, VicEditMLLMEmbedder))
-            pipe = SimpleNamespace(mllm=self.encoder, load_models_to_device=lambda names: None)
-            result, _, _ = PipelineUnitRunner()(
-                module.WanVideoUnit_MLLMEmbedder(), pipe,
-                {"prompt": "edit", "src_video": [self.green], "icl_example": self.red, "icl_modality": "si"}, {}, {},
-            )
-            self.assertEqual(result["context"].shape, (1, 8, 8))
+    def test_canonical_pipeline_uses_paper_encoder(self):
+        module = importlib.import_module("diffsynth.pipelines.wan_video_icl")
+        from diffsynth import WanVideoPipeline
+        self.assertIs(WanVideoPipeline, module.WanVideoPipeline)
+        self.assertTrue(issubclass(module.WanVideoUnit_MLLMEmbedder, VicEditMLLMEmbedder))
+        pipe = SimpleNamespace(mllm=self.encoder, load_models_to_device=lambda names: None)
+        result, _, _ = PipelineUnitRunner()(
+            module.WanVideoUnit_MLLMEmbedder(), pipe,
+            {"prompt": "edit", "src_video": [self.green], "icl_example": self.red, "icl_modality": "si"}, {}, {},
+        )
+        self.assertEqual(result["context"].shape, (1, 8, 8))
 
-    def test_all_dataset_variants_keep_true_single_image(self):
-        for name in ("train_icl", "train_icl_v2", "train_icl_try"):
-            module = importlib.import_module(name)
-            dataset = module.ICLDataset.__new__(module.ICLDataset)
-            dataset.load_video = lambda path: [self.green]
-            dataset.load_image = lambda path: self.red
-            dataset._check_paired_size = lambda before, after: None
-            data = dataset._process_icl_single({"src_video": "src", "tgt_video": "tgt", "icl_image_path": "reference"})
-            self.assertIsNone(data["icl_src"])
-            self.assertIs(data["icl_tgt"], self.red)
-            self.assertEqual(data["icl_modality"], "si")
-            trainer = module.ICLTrainingModule.__new__(module.ICLTrainingModule)
-            nn.Module.__init__(trainer)
-            trainer.pipe = SimpleNamespace(device="cpu", units=[])
-            trainer.extra_inputs = ["source_input"]
-            trainer.use_gradient_checkpointing = False
-            trainer.use_gradient_checkpointing_offload = False
-            trainer.max_timestep_boundary, trainer.min_timestep_boundary = 1., 0.
-            prepared = trainer.forward_preprocess(data)
-            self.assertIs(prepared["icl_example"], self.red)
-            self.assertEqual(prepared["icl_modality"], "si")
+    def test_training_dataset_keeps_true_single_image(self):
+        module = importlib.import_module("train")
+        dataset = module.ICLDataset.__new__(module.ICLDataset)
+        dataset.load_video = lambda path: [self.green]
+        dataset.load_image = lambda path: self.red
+        dataset._check_paired_size = lambda before, after: None
+        data = dataset._process_icl_single({"src_video": "src", "tgt_video": "tgt", "icl_image_path": "reference"})
+        self.assertIsNone(data["icl_src"])
+        self.assertIs(data["icl_tgt"], self.red)
+        self.assertEqual(data["icl_modality"], "si")
+        trainer = module.VicEditTrainingModule.__new__(module.VicEditTrainingModule)
+        nn.Module.__init__(trainer)
+        trainer.pipe = SimpleNamespace(device="cpu", units=[])
+        trainer.extra_inputs = ["source_input"]
+        trainer.use_gradient_checkpointing = False
+        trainer.use_gradient_checkpointing_offload = False
+        trainer.max_timestep_boundary, trainer.min_timestep_boundary = 1., 0.
+        prepared = trainer.forward_preprocess(data)
+        self.assertIs(prepared["icl_example"], self.red)
+        self.assertEqual(prepared["icl_modality"], "si")
 
     def test_stage1_freezes_even_initialized_mllm_lora(self):
         pipe = BasePipeline(device="cpu", torch_dtype=torch.float32)

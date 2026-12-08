@@ -31,7 +31,7 @@ T_dual     = concat(T_vis, T_inst)
 
 默认每组 512 个 query，Qwen2.5-VL-3B 的维度为 2048。三种模态不是各一个 token，也不是完全不共享的 query。ICL 指令分支输入文本和调制后的 query；源视频另经 VAE/source embedder 输入 DiT。无 ICL 时保留 Kiwi 的源图/视频 + 指令路径。
 
-query 特征按 `<|object_ref_start|>` 实际位置提取，不混入聊天结束符。MLP_shift 仅末层零初始化，避免隐藏层无法学习。原 `v1 / v2 / try` 管线共用 `VicEditMLLMEmbedder`，不再分别使用 gate、内容均值调制或长度不等时丢弃参考 token 的旧逻辑。
+query 特征按 `<|object_ref_start|>` 实际位置提取，不混入聊天结束符。MLP_shift 仅末层零初始化，避免隐藏层无法学习。训练与推理只使用 `wan_video_icl.py` 和 `VicEditMLLMEmbedder`，旧版本管线已移除；不再分别使用 gate、内容均值调制或长度不等时丢弃参考 token 的旧逻辑。
 
 ## 训练入口与冻结策略
 
@@ -41,31 +41,31 @@ query 特征按 `<|object_ref_start|>` 实际位置提取，不混入聊天结�
 | 2 | MASD/DCI、ICL 指令 query、两个 connector、MLLM 语言 LoRA64 | DiT、MLLM 预训练语言/视觉权重、VAE/source embedder |
 | 3 | context 模块、MLLM 语言 LoRA64、DiT LoRA32 | 两个 backbone、视觉编码器、VAE/source embedder |
 
-Stage 1 为 2 轮，Stage 2/3 为 4 轮，默认学习率均为 `1e-5`。Stage 3 采用附录 D.1 的 LoRA 配方。正式多卡规模和显存峰值未实测。
+训练只有一个 Python 入口 `train.py` 和一个启动脚本 `scripts/train.sh`，通过 `--stage 1/2/3` 选择阶段。旧训练文件和兼容启动封装已删除，仍可从 Git 恢复；阶段不是代码版本。Stage 1 为 2 轮，Stage 2/3 为 4 轮，默认学习率均为 `1e-5`。Stage 3 采用附录 D.1 的 LoRA 配方。正式多卡规模和显存峰值未实测。
 
 ```bash
 # 只显示命令，不启动训练，也不验证数据/权重完整性
-bash scripts/train_stage2.sh --dry-run
-bash scripts/train_stage3.sh --dry-run
+bash scripts/train.sh --stage 2 --dry-run
+bash scripts/train.sh --stage 3 --dry-run
 
 # 正式训练前只检查 checkpoint 和全部参考媒体；不下载、不训练
 STAGE1_CHECKPOINT=/path/to/stage1.safetensors \
 ICL_DATA_ROOT=/path/to/data-root \
-bash scripts/train_stage2.sh --check-only
+bash scripts/train.sh --stage 2 --check-only
 
 # Stage 2
 STAGE1_CHECKPOINT=/path/to/stage1.safetensors \
 ICL_DATA_ROOT=/path/to/data-root NPROC_PER_NODE=8 \
-bash scripts/train_stage2.sh
+bash scripts/train.sh --stage 2
 
 # Stage 3
 STAGE1_CHECKPOINT=/path/to/stage1.safetensors \
 STAGE2_CHECKPOINT=/path/to/stage2.safetensors \
 ICL_DATA_ROOT=/path/to/data-root NPROC_PER_NODE=8 \
-bash scripts/train_stage3.sh
+bash scripts/train.sh --stage 3
 ```
 
-多机用 `NUM_MACHINES`、`MACHINE_RANK`、`MASTER_ADDR`、`MASTER_PORT`。可通过 `ICL_METADATA`、`KIWI_CHECKPOINT`、`OUTPUT_PATH`、`RESUME_CHECKPOINT` 覆盖路径。旧 `train_icl*.sh` 是兼容封装；脚本默认前台运行，不自动后台启动。
+多机用 `NUM_MACHINES`、`MACHINE_RANK`、`MASTER_ADDR`、`MASTER_PORT`，所有节点须设置同一个 `OUTPUT_PATH`（Stage 1 也可使用共同的 `STAGE1_RUN_ID`）。可通过 `ICL_METADATA`、`KIWI_CHECKPOINT`、`OUTPUT_PATH`、`RESUME_CHECKPOINT` 覆盖路径。启动脚本默认前台运行，不自动后台启动，也不再允许通过 `ICL_ENTRYPOINT` 切换旧版本。额外训练参数直接传给 `train.py`，例如 `bash scripts/train.sh --stage 3 --num_epochs 1`。
 
 数据根目录需同时包含清单引用的视频和 `icl_examples/ICL_single_image`、`icl_examples/ICL_pairs` 图片。预检只检查文件存在且非空，不逐帧解码，不补数据。
 
@@ -98,4 +98,4 @@ source scripts/stage1_env.sh
 "$VICEDIT_PYTHON" -m unittest discover -s tests -p 'test_vicedit*.py' -v
 ```
 
-包含真实视觉预处理、路由、模态偏移、query 位置、DCI、融合、梯度、checkpoint 恢复、Stage 1 冻结及两种 LoRA 加载测试；另有随机初始化的缩小版真实 Qwen2.5-VL 三模态前向/反向测试。测试中的 4 query、8/32 维不是正式配置。没有运行完整 Wan 视频生成、正式训练或多卡 ZeRO-3。
+包含真实视觉预处理、路由、模态偏移、query 位置、DCI、融合、梯度、checkpoint 恢复、Stage 1 冻结及两种 LoRA 加载测试；另有随机初始化的缩小版真实 Qwen2.5-VL 三模态前向/反向测试。统一训练入口还验证三个阶段的默认参数、数据集分流、四层权重覆盖链和不依赖模型文件的 dry-run。测试中的 4 query、8/32 维不是正式配置。没有运行完整 Wan 视频生成、正式训练或多卡 ZeRO-3。

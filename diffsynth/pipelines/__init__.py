@@ -1,1 +1,1 @@
-from .wan_video_mllm import WanVideoPipeline
+from .wan_video_icl import WanVideoPipeline
